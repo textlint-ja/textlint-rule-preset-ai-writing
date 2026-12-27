@@ -1,3 +1,4 @@
+import type { TxtHeaderNode, TxtParentNode } from "@textlint/ast-node-types";
 import { matchPatterns } from "@textlint/regexp-string-matcher";
 import type { TextlintRuleContext, TextlintRuleModule } from "@textlint/types";
 
@@ -12,6 +13,25 @@ type Options = {
     // 見出し内の太字パターンの検出を無効にする
     disableHeadingEmphasisPatterns?: boolean;
 };
+
+// コード内の記号を太字の区切りとみなさず、元の見出しと同じ UTF-16 の位置で照合する。
+function maskInlineCode(header: TxtHeaderNode, text: string): string {
+    if (!text.includes("`")) return text;
+
+    const chars = text.split("");
+    const offset = header.range[0];
+    const visit = (parent: TxtParentNode) => {
+        for (const child of parent.children) {
+            if (child.type === "Code") {
+                chars.fill(" ", child.range[0] - offset, child.range[1] - offset);
+            } else if ("children" in child) {
+                visit(child);
+            }
+        }
+    };
+    visit(header);
+    return chars.join("");
+}
 
 const rule: TextlintRuleModule<Options> = (context: TextlintRuleContext, options = {}) => {
     const { Syntax, RuleError, report, getSource, locator, fixer } = context;
@@ -199,12 +219,13 @@ const rule: TextlintRuleModule<Options> = (context: TextlintRuleContext, options
             }
 
             // 見出し内の太字パターンを検出（**text** または __text__）
-            const headingEmphasisPattern = /(\*\*|__)(.*?)\1/g;
+            const headingEmphasisPattern = /(\*\*|__).*?\1/g;
 
-            for (const match of text.matchAll(headingEmphasisPattern)) {
+            for (const match of maskInlineCode(node, text).matchAll(headingEmphasisPattern)) {
                 const matchStart = match.index ?? 0;
                 const matchEnd = matchStart + match[0].length;
-                const innerText = match[2];
+                const markerLength = match[1].length;
+                const innerText = text.slice(matchStart + markerLength, matchEnd - markerLength);
 
                 report(
                     node,
