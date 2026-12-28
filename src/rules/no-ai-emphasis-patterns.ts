@@ -1,4 +1,4 @@
-import type { TxtHeaderNode, TxtParentNode } from "@textlint/ast-node-types";
+import type { TxtParentNode, TxtStrongNode } from "@textlint/ast-node-types";
 import { matchPatterns } from "@textlint/regexp-string-matcher";
 import type { TextlintRuleContext, TextlintRuleModule } from "@textlint/types";
 
@@ -14,23 +14,12 @@ type Options = {
     disableHeadingEmphasisPatterns?: boolean;
 };
 
-// コード内の記号を太字の区切りとみなさず、元の見出しと同じ UTF-16 の位置で照合する。
-function maskInlineCode(header: TxtHeaderNode, text: string): string {
-    if (!text.includes("`")) return text;
-
-    const chars = text.split("");
-    const offset = header.range[0];
-    const visit = (parent: TxtParentNode) => {
-        for (const child of parent.children) {
-            if (child.type === "Code") {
-                chars.fill(" ", child.range[0] - offset, child.range[1] - offset);
-            } else if ("children" in child) {
-                visit(child);
-            }
-        }
-    };
-    visit(header);
-    return chars.join("");
+// 見出しに含まれる太字（Strong）を集める。太字の中の太字は外側だけを対象にする
+function collectStrongNodes(parent: TxtParentNode): TxtStrongNode[] {
+    return parent.children.flatMap((child) => {
+        if (child.type === "Strong") return [child as TxtStrongNode];
+        return "children" in child ? collectStrongNodes(child) : [];
+    });
 }
 
 const rule: TextlintRuleModule<Options> = (context: TextlintRuleContext, options = {}) => {
@@ -218,20 +207,16 @@ const rule: TextlintRuleModule<Options> = (context: TextlintRuleContext, options
                 }
             }
 
-            // 見出し内の太字パターンを検出（**text** または __text__）
-            const headingEmphasisPattern = /(\*\*|__).*?\1/g;
-
-            for (const match of maskInlineCode(node, text).matchAll(headingEmphasisPattern)) {
-                const matchStart = match.index ?? 0;
-                const matchEnd = matchStart + match[0].length;
-                const markerLength = match[1].length;
-                const innerText = text.slice(matchStart + markerLength, matchEnd - markerLength);
+            // 見出し内の太字を検出
+            for (const strong of collectStrongNodes(node)) {
+                const firstChild = strong.children[0];
+                const lastChild = strong.children[strong.children.length - 1];
+                const innerText = text.slice(firstChild.range[0] - node.range[0], lastChild.range[1] - node.range[0]);
 
                 report(
-                    node,
+                    strong,
                     new RuleError(`見出し内の太字は不要です。見出し自体が強調のため、追加の太字は冗長です。`, {
-                        padding: locator.range([matchStart, matchEnd]),
-                        fix: fixer.replaceTextRange([matchStart, matchEnd], innerText)
+                        fix: fixer.replaceText(strong, innerText)
                     })
                 );
             }
