@@ -1,3 +1,4 @@
+import type { TxtParentNode, TxtStrongNode } from "@textlint/ast-node-types";
 import { matchPatterns } from "@textlint/regexp-string-matcher";
 import type { TextlintRuleContext, TextlintRuleModule } from "@textlint/types";
 
@@ -12,6 +13,14 @@ type Options = {
     // 見出し内の太字パターンの検出を無効にする
     disableHeadingEmphasisPatterns?: boolean;
 };
+
+// 見出しに含まれる太字（Strong）を集める。太字の中の太字は外側だけを対象にする
+function collectStrongNodes(parent: TxtParentNode): TxtStrongNode[] {
+    return parent.children.flatMap((child) => {
+        if (child.type === "Strong") return [child as TxtStrongNode];
+        return "children" in child ? collectStrongNodes(child) : [];
+    });
+}
 
 const rule: TextlintRuleModule<Options> = (context: TextlintRuleContext, options = {}) => {
     const { Syntax, RuleError, report, getSource, locator, fixer } = context;
@@ -198,19 +207,16 @@ const rule: TextlintRuleModule<Options> = (context: TextlintRuleContext, options
                 }
             }
 
-            // 見出し内の太字パターンを検出（**text** または __text__）
-            const headingEmphasisPattern = /(\*\*|__)(.*?)\1/g;
-
-            for (const match of text.matchAll(headingEmphasisPattern)) {
-                const matchStart = match.index ?? 0;
-                const matchEnd = matchStart + match[0].length;
-                const innerText = match[2];
+            // 見出し内の太字を検出
+            for (const strong of collectStrongNodes(node)) {
+                const firstChild = strong.children[0];
+                const lastChild = strong.children[strong.children.length - 1];
+                const innerText = text.slice(firstChild.range[0] - node.range[0], lastChild.range[1] - node.range[0]);
 
                 report(
-                    node,
+                    strong,
                     new RuleError(`見出し内の太字は不要です。見出し自体が強調のため、追加の太字は冗長です。`, {
-                        padding: locator.range([matchStart, matchEnd]),
-                        fix: fixer.replaceTextRange([matchStart, matchEnd], innerText)
+                        fix: fixer.replaceText(strong, innerText)
                     })
                 );
             }

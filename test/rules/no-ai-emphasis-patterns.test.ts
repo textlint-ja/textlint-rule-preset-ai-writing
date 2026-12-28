@@ -31,6 +31,15 @@ tester.run("no-ai-emphasis-patterns", noAiEmphasisPatterns, {
         "# 通常の見出し",
         "## 太字なしの見出し",
 
+        // インラインコード内の記号は太字ではない
+        "# Python の `__init__` メソッド",
+        "## [`**太字**`](./syntax.md) の書き方",
+
+        // Markdownとして太字にならない記号
+        "# foo__bar__baz",
+        "# __アンダースコア__で囲まれた文字",
+        "# [リンク](https://example.com/__a__/b)",
+
         // 見出し内太字検出を無効化
         {
             text: "# **太字の見出し**",
@@ -157,6 +166,24 @@ tester.run("no-ai-emphasis-patterns", noAiEmphasisPatterns, {
 
         // 見出し内の太字パターン
         {
+            text: "本文\n\n## `__init__` と **引数**",
+            errors: [
+                {
+                    message: "見出し内の太字は不要です。見出し自体が強調のため、追加の太字は冗長です。",
+                    range: [20, 26]
+                }
+            ]
+        },
+        {
+            text: "# **`a ** b` の説明**",
+            errors: [
+                {
+                    message: "見出し内の太字は不要です。見出し自体が強調のため、追加の太字は冗長です。",
+                    range: [2, 18]
+                }
+            ]
+        },
+        {
             text: "# **hoge**",
             errors: [
                 {
@@ -181,7 +208,7 @@ tester.run("no-ai-emphasis-patterns", noAiEmphasisPatterns, {
             ]
         },
         {
-            text: "# __アンダースコア__で囲まれた太字",
+            text: "# __アンダースコア__ で囲まれた太字",
             errors: [
                 {
                     message: "見出し内の太字は不要です。見出し自体が強調のため、追加の太字は冗長です。"
