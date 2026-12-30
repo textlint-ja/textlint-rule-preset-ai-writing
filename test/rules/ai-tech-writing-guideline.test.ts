@@ -1,3 +1,6 @@
+import assert from "node:assert";
+import type { TextlintRuleOptions } from "@textlint/types";
+import { createLinter, loadTextlintrc } from "textlint";
 import TextLintTester from "textlint-tester";
 import rule from "../../src/rules/ai-tech-writing-guideline";
 
@@ -182,4 +185,64 @@ tester.run("ai-tech-writing-guideline", rule, {
             ]
         }
     ]
+});
+
+describe("ai-tech-writing-guideline severity", () => {
+    // 3箇所すべての report()（文書構造・段落ガイダンス・文書品質分析）を発火させる入力
+    const sampleText = "まず最初に設定ファイルを開きます。例えば。\n\n- 項目";
+    const expectedPrefixes = ["【構造化】", "【簡潔性】", "【テクニカルライティング品質分析】"];
+
+    const lintWithOptions = async (options: TextlintRuleOptions | boolean) => {
+        // プロジェクトルートの .textlintrc を読み込まずビルトインプラグインのみ取得する
+        const baseDescriptor = await loadTextlintrc({ configFilePath: "__nonexistent__" });
+        const linter = createLinter({
+            descriptor: baseDescriptor.shallowMerge({
+                rules: [
+                    {
+                        ruleId: "ai-tech-writing-guideline",
+                        rule,
+                        options
+                    }
+                ],
+                filterRules: []
+            })
+        });
+        return linter.lintText(sampleText, "test.md");
+    };
+
+    const assertAllReportsHaveSeverity = (
+        messages: { message: string; severity: number }[],
+        expectedSeverity: number
+    ) => {
+        assert.strictEqual(messages.length, 3);
+        for (const prefix of expectedPrefixes) {
+            assert.ok(
+                messages.some((m) => m.message.startsWith(prefix)),
+                `Expected a report starting with ${prefix}`
+            );
+        }
+        for (const message of messages) {
+            assert.strictEqual(message.severity, expectedSeverity);
+        }
+    };
+
+    it("ルール設定で severity: 'info' (3) を指定できる", async () => {
+        const result = await lintWithOptions({ severity: "info" });
+        assertAllReportsHaveSeverity(result.messages, 3);
+    });
+
+    it("ルール設定で severity: 'warning' (1) に上書きできる", async () => {
+        const result = await lintWithOptions({ severity: "warning" });
+        assertAllReportsHaveSeverity(result.messages, 1);
+    });
+
+    it("ルール設定で severity: 'error' (2) に上書きできる", async () => {
+        const result = await lintWithOptions({ severity: "error" });
+        assertAllReportsHaveSeverity(result.messages, 2);
+    });
+
+    it("severity 未指定時は既定の error (2) で報告される", async () => {
+        const result = await lintWithOptions(true);
+        assertAllReportsHaveSeverity(result.messages, 2);
+    });
 });
