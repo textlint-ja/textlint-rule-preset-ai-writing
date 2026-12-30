@@ -4,17 +4,21 @@
   "version": "1.0.0",
   "homepage": "https://github.com/textlint-ja/textlint-rule-preset-ai-writing",
   "scripts": {
-    "prepare": "install-local ../",
-    "textlint": "textlint ../README.md",
-    "textlint:fix": "textlint --fix ../README.md",
-    "test": "npm run textlint",
-    "website": "textlint-website-generator --output-dir ./dist --title 'AI Writing Checker' --metadataName 'ai-writing-checker' --metadataNamespace 'https://github.com/textlint-ja/textlint-rule-preset-ai-writing' --metadataHomepage 'https://github.com/textlint-ja/textlint-rule-preset-ai-writing'",
-    "website:deploy": "npm run website && gh-pages -d ./dist"
+    "textlint": "NODE_PATH=./node_modules textlint ../README.md",
+    "textlint:fix": "NODE_PATH=./node_modules textlint --fix ../README.md",
+    "test": "pnpm run textlint",
+    "website": "NODE_PATH=./node_modules textlint-website-generator --output-dir ./dist --title 'AI Writing Checker' --metadataName 'ai-writing-checker' --metadataNamespace 'https://github.com/textlint-ja/textlint-rule-preset-ai-writing' --metadataHomepage 'https://github.com/textlint-ja/textlint-rule-preset-ai-writing'",
+    "website:deploy": "pnpm run website && gh-pages -d ./dist"
   },
   "devDependencies": {
-    "@textlint/website-generator": "^0.18.0",
+    "@textlint-ja/textlint-rule-preset-ai-writing": "workspace:*",
+    "@textlint/config-partial-parser": "^0.18.5",
+    "@textlint/kernel": "^15.8.0",
+    "@textlint/module-interop": "^15.8.0",
+    "@textlint/textlint-plugin-markdown": "^15.8.0",
+    "@textlint/textlint-plugin-text": "^15.8.0",
+    "@textlint/website-generator": "^0.18.5",
     "textlint": "^16.1.2",
-    "textlint-filter-rule-comments": "^1.2.2",
-    "install-local": "^3.0.1"
+    "textlint-filter-rule-comments": "^1.2.2"
   }
 }

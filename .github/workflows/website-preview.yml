@@ -40,11 +40,8 @@ jobs:
       - name: Build textlint rules
         run: pnpm run build
 
-      - name: Install example dependencies
-        run: cd example && npm install
-
       - name: Build website
-        run: cd example && npm run website
+        run: pnpm --dir example run website
 
       - name: Deploy preview
         uses: rossjrw/pr-preview-action@9f77b1d057b494e662c50b8ca40ecc63f21e0887 # v1.6.2

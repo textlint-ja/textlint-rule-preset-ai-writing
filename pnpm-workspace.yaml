@@ -1,3 +1,5 @@
+packages:
+  - example
 overrides:
   '@textlint/ast-node-types': ^16.1.2
 minimumReleaseAgeExclude:

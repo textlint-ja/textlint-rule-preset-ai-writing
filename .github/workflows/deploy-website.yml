@@ -39,11 +39,8 @@ jobs:
       - name: Build textlint rules
         run: pnpm run build
 
-      - name: Install example dependencies
-        run: cd example && npm install
-
       - name: Build website
-        run: cd example && npm run website
+        run: pnpm --dir example run website
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
