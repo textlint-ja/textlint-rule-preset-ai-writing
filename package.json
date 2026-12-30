@@ -60,7 +60,7 @@
         "@types/node": "^24.19.2",
         "husky": "^9.1.7",
         "lint-staged": "^16.1.2",
-        "textlint": "^14.8.4",
+        "textlint": "^16.1.2",
         "textlint-rule-preset-japanese": "^10.0.4",
         "textlint-scripts": "^16.1.2",
         "textlint-tester": "^16.1.2",
