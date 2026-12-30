@@ -279,7 +279,8 @@ command
 #### オプション
 
 - `allows`: 指定したパターンにマッチする場合、エラーを報告しません
-- `severity`: `"info"`にするとサジェストとして扱う
+- `severity`: `"info"`、`"warning"`、`"error"`のいずれか。デフォルトは`"info"`で、サジェストとして扱う
+    - textlint 16.2.6より前のバージョンでは、ほかのオプションを指定すると`"error"`になるため、`"severity": "info"`も指定してください
 - `disableRedundancyGuidance`: `true`にすると冗長性の検出を無効にする
 - `disableVoiceGuidance`: `true`にすると能動態・受動態の検出を無効にする
 - `disableClarityGuidance`: `true`にすると明確性の検出を無効にする
