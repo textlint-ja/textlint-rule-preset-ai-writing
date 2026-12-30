@@ -279,7 +279,7 @@ command
 #### オプション
 
 - `allows`: 指定したパターンにマッチする場合、エラーを報告しません
-- `severity`: `"info"`にするとサジェストとして扱う
+- `severity`: `"info"`、`"warning"`、`"error"`のいずれか。デフォルトは`"info"`で、サジェストとして扱う
 - `disableRedundancyGuidance`: `true`にすると冗長性の検出を無効にする
 - `disableVoiceGuidance`: `true`にすると能動態・受動態の検出を無効にする
 - `disableClarityGuidance`: `true`にすると明確性の検出を無効にする

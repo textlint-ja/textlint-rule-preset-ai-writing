@@ -241,8 +241,13 @@ describe("ai-tech-writing-guideline severity", () => {
         assertAllReportsHaveSeverity(result.messages, 2);
     });
 
-    it("severity 未指定時は既定の error (2) で報告される", async () => {
+    it("severity 未指定時は既定の info (3) で報告される", async () => {
         const result = await lintWithOptions(true);
-        assertAllReportsHaveSeverity(result.messages, 2);
+        assertAllReportsHaveSeverity(result.messages, 3);
+    });
+
+    it("severity 以外のオプションだけを指定した場合も info (3) で報告される", async () => {
+        const result = await lintWithOptions({ allows: ["許可したいテキスト"] });
+        assertAllReportsHaveSeverity(result.messages, 3);
     });
 });

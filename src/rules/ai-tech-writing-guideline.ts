@@ -1,6 +1,11 @@
 import type { AnyTxtNode } from "@textlint/ast-node-types";
 import { matchPatterns } from "@textlint/regexp-string-matcher";
-import type { TextlintRuleContext, TextlintRuleModule } from "@textlint/types";
+import type {
+    TextlintRuleContext,
+    TextlintRuleErrorDetails,
+    TextlintRuleModule,
+    TextlintRuleOptions
+} from "@textlint/types";
 import { StringSource } from "textlint-util-to-string";
 
 /**
@@ -22,7 +27,12 @@ type Options = {
     disableStructureGuidance?: boolean;
     // Enable document-level analysis
     enableDocumentAnalysis?: boolean;
+    // 未指定の場合は "info" として報告する
+    severity?: TextlintRuleOptions["severity"];
 };
+
+// textlint の severity: "info" を表す値
+const SEVERITY_INFO = 3;
 
 const rule: TextlintRuleModule<Options> = (context: TextlintRuleContext, options = {}) => {
     const { Syntax, RuleError, report, locator } = context;
@@ -33,6 +43,17 @@ const rule: TextlintRuleModule<Options> = (context: TextlintRuleContext, options
     const disableClarityGuidance = options.disableClarityGuidance ?? false;
     const disableStructureGuidance = options.disableStructureGuidance ?? false;
     const enableDocumentAnalysis = options.enableDocumentAnalysis ?? true;
+
+    // このルールは改善提案なので、severity の指定がなければ "info" で報告する。
+    // textlint は利用者のオプションをプリセットの rulesConfig と合成しないため、
+    // `{ "allows": [] }` のような設定ではプリセット側の severity: "info" が失われ、RuleError は "error" になる。
+    const reportGuidance = (node: AnyTxtNode, message: string, details: TextlintRuleErrorDetails = {}) => {
+        if (options.severity) {
+            report(node, new RuleError(message, details));
+        } else {
+            report(node, { ...details, message, severity: SEVERITY_INFO });
+        }
+    };
 
     // テクニカルライティングガイダンスパターン
     // 1. 簡潔性の原則 (Conciseness) - 冗長表現の排除
@@ -239,7 +260,7 @@ const rule: TextlintRuleModule<Options> = (context: TextlintRuleContext, options
                     documentQualityMetrics.structure++;
                     hasDocumentIssues = true;
 
-                    report(currentNode, new RuleError(message));
+                    reportGuidance(currentNode, message);
                 }
             }
         }
@@ -313,12 +334,7 @@ const rule: TextlintRuleModule<Options> = (context: TextlintRuleContext, options
                     documentQualityMetrics[category as keyof typeof documentQualityMetrics]++;
                     hasDocumentIssues = true;
 
-                    report(
-                        node,
-                        new RuleError(message, {
-                            padding: locator.range(originalRange)
-                        })
-                    );
+                    reportGuidance(node, message, { padding: locator.range(originalRange) });
                 }
             }
         }
@@ -352,11 +368,9 @@ const rule: TextlintRuleModule<Options> = (context: TextlintRuleContext, options
 
             const detailsText = categoryDetails.length > 0 ? ` [内訳: ${categoryDetails.join(", ")}]` : "";
 
-            report(
+            reportGuidance(
                 node,
-                new RuleError(
-                    `【テクニカルライティング品質分析】この文書で${totalIssues}件の改善提案が見つかりました${detailsText}。効果的なテクニカルライティングの7つのC（Clear, Concise, Correct, Coherent, Concrete, Complete, Courteous）の原則に基づいて見直しを検討してください。詳細なガイドライン: https://github.com/textlint-ja/textlint-rule-preset-ai-writing/blob/main/docs/tech-writing-guidelines.md`
-                )
+                `【テクニカルライティング品質分析】この文書で${totalIssues}件の改善提案が見つかりました${detailsText}。効果的なテクニカルライティングの7つのC（Clear, Concise, Correct, Coherent, Concrete, Complete, Courteous）の原則に基づいて見直しを検討してください。詳細なガイドライン: https://github.com/textlint-ja/textlint-rule-preset-ai-writing/blob/main/docs/tech-writing-guidelines.md`
             );
         }
     };
