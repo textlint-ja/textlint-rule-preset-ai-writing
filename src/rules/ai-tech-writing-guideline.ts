@@ -25,7 +25,7 @@ type Options = {
 };
 
 const rule: TextlintRuleModule<Options> = (context: TextlintRuleContext, options = {}) => {
-    const { Syntax, report, locator } = context;
+    const { Syntax, RuleError, report, locator } = context;
     const allows = options.allows ?? [];
     const disableRedundancyGuidance = options.disableRedundancyGuidance ?? false;
     const disableVoiceGuidance = options.disableVoiceGuidance ?? false;
@@ -239,9 +239,7 @@ const rule: TextlintRuleModule<Options> = (context: TextlintRuleContext, options
                     documentQualityMetrics.structure++;
                     hasDocumentIssues = true;
 
-                    report(currentNode, {
-                        message: message
-                    });
+                    report(currentNode, new RuleError(message));
                 }
             }
         }
@@ -315,10 +313,12 @@ const rule: TextlintRuleModule<Options> = (context: TextlintRuleContext, options
                     documentQualityMetrics[category as keyof typeof documentQualityMetrics]++;
                     hasDocumentIssues = true;
 
-                    report(node, {
-                        message: message,
-                        padding: locator.range(originalRange)
-                    });
+                    report(
+                        node,
+                        new RuleError(message, {
+                            padding: locator.range(originalRange)
+                        })
+                    );
                 }
             }
         }
@@ -352,9 +352,12 @@ const rule: TextlintRuleModule<Options> = (context: TextlintRuleContext, options
 
             const detailsText = categoryDetails.length > 0 ? ` [内訳: ${categoryDetails.join(", ")}]` : "";
 
-            report(node, {
-                message: `【テクニカルライティング品質分析】この文書で${totalIssues}件の改善提案が見つかりました${detailsText}。効果的なテクニカルライティングの7つのC（Clear, Concise, Correct, Coherent, Concrete, Complete, Courteous）の原則に基づいて見直しを検討してください。詳細なガイドライン: https://github.com/textlint-ja/textlint-rule-preset-ai-writing/blob/main/docs/tech-writing-guidelines.md`
-            });
+            report(
+                node,
+                new RuleError(
+                    `【テクニカルライティング品質分析】この文書で${totalIssues}件の改善提案が見つかりました${detailsText}。効果的なテクニカルライティングの7つのC（Clear, Concise, Correct, Coherent, Concrete, Complete, Courteous）の原則に基づいて見直しを検討してください。詳細なガイドライン: https://github.com/textlint-ja/textlint-rule-preset-ai-writing/blob/main/docs/tech-writing-guidelines.md`
+                )
+            );
         }
     };
 
