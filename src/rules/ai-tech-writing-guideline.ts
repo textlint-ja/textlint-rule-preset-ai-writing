@@ -24,6 +24,9 @@ type Options = {
     enableDocumentAnalysis?: boolean;
 };
 
+// 改善提案のルールなので、設定に severity がなければ info で報告する（textlint 16.2.6 以降）
+const DEFAULT_SEVERITY = "info";
+
 const rule: TextlintRuleModule<Options> = (context: TextlintRuleContext, options = {}) => {
     const { Syntax, RuleError, report, locator } = context;
     const allows = options.allows ?? [];
@@ -239,7 +242,7 @@ const rule: TextlintRuleModule<Options> = (context: TextlintRuleContext, options
                     documentQualityMetrics.structure++;
                     hasDocumentIssues = true;
 
-                    report(currentNode, new RuleError(message));
+                    report(currentNode, new RuleError(message, { severity: DEFAULT_SEVERITY }));
                 }
             }
         }
@@ -316,7 +319,8 @@ const rule: TextlintRuleModule<Options> = (context: TextlintRuleContext, options
                     report(
                         node,
                         new RuleError(message, {
-                            padding: locator.range(originalRange)
+                            padding: locator.range(originalRange),
+                            severity: DEFAULT_SEVERITY
                         })
                     );
                 }
@@ -355,7 +359,8 @@ const rule: TextlintRuleModule<Options> = (context: TextlintRuleContext, options
             report(
                 node,
                 new RuleError(
-                    `【テクニカルライティング品質分析】この文書で${totalIssues}件の改善提案が見つかりました${detailsText}。効果的なテクニカルライティングの7つのC（Clear, Concise, Correct, Coherent, Concrete, Complete, Courteous）の原則に基づいて見直しを検討してください。詳細なガイドライン: https://github.com/textlint-ja/textlint-rule-preset-ai-writing/blob/main/docs/tech-writing-guidelines.md`
+                    `【テクニカルライティング品質分析】この文書で${totalIssues}件の改善提案が見つかりました${detailsText}。効果的なテクニカルライティングの7つのC（Clear, Concise, Correct, Coherent, Concrete, Complete, Courteous）の原則に基づいて見直しを検討してください。詳細なガイドライン: https://github.com/textlint-ja/textlint-rule-preset-ai-writing/blob/main/docs/tech-writing-guidelines.md`,
+                    { severity: DEFAULT_SEVERITY }
                 )
             );
         }
