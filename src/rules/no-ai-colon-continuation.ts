@@ -68,23 +68,26 @@ const rule: TextlintRuleModule<Options> = (context: TextlintRuleContext, options
         // コロンを除いたテキストを取得
         const beforeColonText = plainText.slice(0, -1);
 
+        // 「設定例（YAML）:」のような末尾の補足は取り除き、その前の語で判定する
+        const textToJudge = beforeColonText.replace(/(?:\s*[（(][^（()）]*[)）])+\s*$/, "");
+
         // kuromojinで形態素解析を行い、名詞で終わっているかを判定
         const isNoun = await (async () => {
             // 英語のテキストかどうかを判定（英語の場合はコロンが自然なので許可）
-            const isEnglishText =
-                /^[a-zA-Z0-9\s\-_.]+$/.test(beforeColonText.trim()) && /[a-zA-Z]/.test(beforeColonText);
+            const isEnglishText = /^[a-zA-Z0-9\s\-_.]+$/.test(textToJudge.trim()) && /[a-zA-Z]/.test(textToJudge);
             if (isEnglishText) {
                 return true; // 英語テキストの場合は許可
             }
 
             // 短すぎる場合（1-2文字）は名詞として扱う
-            if (beforeColonText.length <= 2) {
+            if (textToJudge.length <= 2) {
                 return true;
             }
 
             try {
                 // kuromojinで形態素解析
-                const tokens = await tokenize(beforeColonText);
+                // 「」や！などの記号は品詞の判定に使わない
+                const tokens = (await tokenize(textToJudge)).filter((token) => !token.pos.startsWith("記号"));
 
                 if (tokens.length === 0) {
                     return true; // 解析できない場合は許可
