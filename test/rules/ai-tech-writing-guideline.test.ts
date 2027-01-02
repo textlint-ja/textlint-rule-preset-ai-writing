@@ -121,6 +121,26 @@ tester.run("ai-tech-writing-guideline", rule, {
         },
         // 受動態の問題
         {
+            text: "データがサーバーによって処理されます。",
+            options: { enableDocumentAnalysis: false },
+            errors: [
+                {
+                    message:
+                        "【明確性】受動態表現が検出されました。「○○が△△を実行する」のような能動態への変更を検討してください。"
+                }
+            ]
+        },
+        {
+            text: "移行が担当者によって実施されました。",
+            options: { enableDocumentAnalysis: false },
+            errors: [
+                {
+                    message:
+                        "【明確性】受動態表現が検出されました。「○○が△△を実行する」のような能動態への変更を検討してください。"
+                }
+            ]
+        },
+        {
             text: "処理がシステムによって実行されます。",
             options: { enableDocumentAnalysis: false },
             errors: [
