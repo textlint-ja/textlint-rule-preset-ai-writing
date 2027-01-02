@@ -36,6 +36,12 @@ tester.run("no-ai-colon-continuation", noAiColonContinuation, {
         "例:\n- 項目1\n- 項目2",
         "正解:\n> これが正解です",
 
+        // Noun followed by brackets or symbols should be allowed
+        "設定例（YAML）:\n```yaml\nkey: value\n```",
+        "インストール方法（macOS）：\n```bash\ncommand\n```",
+        "オプション「foo」:\n- 項目1\n- 項目2",
+        "手順【重要】:\n- ステップ1\n- ステップ2",
+
         // Allowed patterns (string)
         {
             text: "これは使用します:\n```bash\ncommand\n```",
@@ -87,6 +93,16 @@ tester.run("no-ai-colon-continuation", noAiColonContinuation, {
                 {
                     message:
                         "「実行します:」のような述語とコロンで終わるパターンは、読み手によっては英語の構文を直訳したような印象を与える場合があります。「次のように〜します。」のような自然な日本語表現を検討してください。"
+                }
+            ]
+        },
+        // 末尾の補足があっても、その前が述語なら検出する
+        {
+            text: "実行します（推奨）:\n```bash\ncommand\n```",
+            errors: [
+                {
+                    message:
+                        "「実行します（推奨）:」のような述語とコロンで終わるパターンは、読み手によっては英語の構文を直訳したような印象を与える場合があります。「次のように〜します。」のような自然な日本語表現を検討してください。"
                 }
             ]
         },
