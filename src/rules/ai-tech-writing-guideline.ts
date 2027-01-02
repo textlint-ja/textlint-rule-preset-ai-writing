@@ -90,7 +90,7 @@ const rule: TextlintRuleModule<Options> = (context: TextlintRuleContext, options
             category: "voice"
         },
         {
-            pattern: /によって[実行処理実施]され/g,
+            pattern: /によって(?:処理|実施)され/g,
             message:
                 "【明確性】受動態表現が検出されました。「○○が△△を実行する」のような能動態への変更を検討してください。",
             category: "voice"
